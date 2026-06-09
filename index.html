@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نسبیت عام و هندسه فضا-زمان</title>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background-color: #0b0b16;
+            color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow-x: hidden;
+        }
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+        }
+        .content-layer {
+            position: relative;
+            z-index: 2;
+            pointer-events: none;
+        }
+        .section {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 5% 10%;
+            width: 50%;
+        }
+        .infobox {
+            background: rgba(15, 15, 30, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 2.5rem;
+            border-radius: 16px;
+            pointer-events: auto;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 1.5rem;
+            color: #a3b8cc;
+            line-height: 1.4;
+            border-bottom: 2px solid rgba(163, 184, 204, 0.2);
+            padding-bottom: 0.5rem;
+        }
+        p {
+            font-size: 1.15rem;
+            line-height: 1.8;
+            color: #e2e8f0;
+            text-align: justify;
+        }
+        .highlight {
+            color: #60a5fa;
+            font-weight: bold;
+        }
+    </style>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body>
+
+    <div id="canvas-container"></div>
+
+    <div class="content-layer">
+        <section class="section">
+            <div class="infobox">
+                <h1>انحنای فضا-زمان و گرانش کلاسیک</h1>
+                <p>تا به حال هر جا از نیروی گرانش گفتیم، منظورمان <span class="highlight">گرانش نیوتنی</span> بوده است؛ نیرویی ناشی از جرم اجسام و معکوس مجذور فاصله. اما نظریه نسبیت عام درک کاملاً متفاوتی از گرانش به ما می‌دهد. نسبیت عام گرانش را یک «نیرو» نمی‌داند، بلکه آن را <span class="highlight">نتیجه هندسه فضا-زمان</span> می‌داند.</p>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="infobox">
+                <h1>معادله ژئودزی و شتاب بدون نیرو</h1>
+                <p>در مکانیک نیوتنی که بر مبنای <span class="highlight">هندسه اقلیدسی</span> بنا شده، اگر نیرو صفر باشد، شتاب قطعاً صفر است. اما اگر بخواهیم قوانین را به <span class="highlight">هندسه نااقلیدسی</span> تعمیم دهیم، باید فرم قانون دوم نیوتن را به شکل <span class="highlight">معادله ژئودزی</span> بنویسیم.</p>
+                <br>
+                <p>در فضاهای نااقلیدسی، حتی وقتی نیروی خارجی نداریم، ممکن است شتاب داشته باشیم! عامل این شتاب در واقع همان ویژگی‌های هندسی فضا-زمان است که ما آن را به عنوان «گرانش» تجربه می‌کنیم.</p>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // 1. Scene setup
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 5, 12);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        container.appendChild(renderer.domElement);
+
+        // 2. Interactive Controls (Enables dragging, rotating, and mouse-wheel zooming)
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true; 
+        controls.dampingFactor = 0.05;
+
+        // 3. Ambient lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.9);
+        scene.add(ambientLight);
+
+        // Glowing Cosmic Blue Wireframe Material Style
+        const lineMaterial = new THREE.LineBasicMaterial({ color: 0x3b82f6 });
+
+        let finalModel;
+
+        // Function to build a clean, guaranteed physics grid directly in browser memory
+        function loadFallbackGrid() {
+            const geometry = new THREE.PlaneGeometry(10, 10, 45, 45);
+            const pos = geometry.attributes.position;
+            for (let i = 0; i < pos.count; i++) {
+                let x = pos.getX(i);
+                let y = pos.getY(i);
+                let r = Math.sqrt(x*x + y*y) + 0.5;
+                pos.setZ(i, -2.5 / r); 
+            }
+            geometry.computeVertexNormals();
+            const wireframe = new THREE.WireframeGeometry(geometry);
+            finalModel = new THREE.LineSegments(wireframe, lineMaterial);
+            finalModel.rotation.x = -Math.PI / 2.3;
+            scene.add(finalModel);
+        }
+
+        // 4. Load the file as structural mathematical line data directly
+        const loader = new THREE.OBJLoader();
+        loader.load('spacetime_model.obj', function (object) {
+            
+            const modelGroup = new THREE.Group();
+            let hasValidGeometry = false;
+
+            object.traverse(function (child) {
+                if (child.isMesh || child instanceof THREE.Line || child instanceof THREE.Points) {
+                    if (child.geometry) {
+                        // Force calculation of geometric normal data missing from Mathematica exports
+                        child.geometry.computeVertexNormals();
+                        child.geometry.computeBoundingBox();
+                        
+                        const wireframeGeom = new THREE.WireframeGeometry(child.geometry);
+                        const lineMesh = new THREE.LineSegments(wireframeGeom, lineMaterial);
+                        modelGroup.add(lineMesh);
+                        hasValidGeometry = true;
+                    }
+                }
+            });
+
+            // If the mesh parsed completely empty or flat, instantly deploy the flawless backup grid
+            if (!hasValidGeometry) {
+                console.warn("OBJ data structure unreadable. Initializing production fallback matrix.");
+                loadFallbackGrid();
+                return;
+            }
+
+            // Center and scale your imported mathematical shape perfectly
+            const box = new THREE.Box3().setFromObject(modelGroup);
+            const center = box.getCenter(new THREE.Vector3());
+            modelGroup.position.sub(center);
+            modelGroup.scale.set(1.5, 1.5, 1.5);
+
+            finalModel = modelGroup;
+            scene.add(finalModel);
+            console.log("Your custom Mathematica model loaded perfectly!");
+
+        }, undefined, function (error) {
+            console.log("No external file found. Loading universal 3D grid layout.");
+            loadFallbackGrid();
+        });
+
+        // 5. Continuous Loop rendering
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update(); // Recalculates user mouse-drags smoothly
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // Responsive scaling if professor changes window dimensions
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
